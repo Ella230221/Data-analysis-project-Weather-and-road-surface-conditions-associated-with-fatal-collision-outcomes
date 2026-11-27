@@ -7,6 +7,25 @@ This project studies fatal outcomes among recorded Canadian fatal and non-fatal 
 
 ## Reproduce the analysis
 
+### Configured Mac environment
+
+On the configured Mac, Python 3.12 and Temurin Java 17 are installed inside
+`.tools/`, with the project dependencies and JupyterLab in `.venv/`.
+From the repository root, activate both runtimes before running the project:
+
+```bash
+source activate_env.sh
+python analysis.py --input data/2019_dataset_en.csv --out demo_results
+# Or open Demo.ipynb interactively:
+jupyter lab Demo.ipynb
+```
+
+`demo_results/` keeps fresh Mac results separate from the report's recorded
+results. The local runtimes, virtual environment and data are ignored by Git.
+This setup is specific to this Mac; a fresh clone needs the installation steps below.
+
+### Setup on another machine
+
 Use Python 3.11 or 3.12 and Java 17 on a local machine. Spark 3.5.7 also ran under OpenJDK 21 in the recorded analysis environment. In Terminal from this repository:
 
 ```bash
@@ -22,7 +41,7 @@ Download the English 2019 CSV from [Transport Canada’s official resource page]
 python analysis.py --input data/2019_dataset_en.csv --out results
 ```
 
-If your CSV has a different local name, pass that path to `--input`. The notebook `Demo.ipynb` displays the recorded artifacts and contains a cell to rerun the full pipeline. To run the notebook interactively, install JupyterLab with `python -m pip install jupyterlab` and launch `jupyter lab` from the repository root.
+If your CSV has a different local name, pass that path to `--input`. The notebook `Demo.ipynb` displays the recorded artifacts and contains a cell to rerun the full pipeline. To run the notebook interactively, install the demo dependencies with `python -m pip install -r requirements-demo.txt` and launch `jupyter lab` from the repository root.
 
 The CSV is read by Spark with string-valued fields. Spark normalizes keys and codes, groups by collision key, checks for conflicting values, filters invalid labels and aggregates fatal outcomes by weather and surface. The same joint summary is checked against an independent pandas calculation for the supplied file. The model uses unique collision records with a fixed, stratified holdout. Timing forces the Spark result to materialize and checks agreement for every run.
 

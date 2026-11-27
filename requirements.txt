@@ -3,3 +3,5 @@ pandas==2.2.3
 scikit-learn==1.8.0
 matplotlib==3.10.8
 numpy==2.3.5
+# PySpark 3.5 uses distutils, supplied by setuptools on Python 3.12.
+setuptools==84.2.1
