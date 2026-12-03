@@ -1,10 +1,16 @@
+# Local runtimes and caches
 .venv/
 .tools/
 .DS_Store
 __pycache__/
 .ipynb_checkpoints/
+
+# Source data is available through the official link in README.md
 data/
+
+# Generated collision-level records and local verification outputs
 results/collisions.csv
 results/split_assignments.csv
 results/test_predictions.csv
 demo_results/
+verification_results/

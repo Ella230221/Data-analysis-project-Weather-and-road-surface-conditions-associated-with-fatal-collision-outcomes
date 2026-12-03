@@ -1,5 +1,17 @@
 # Viva and live demonstration
 
+## Before presenting
+
+Follow the setup instructions in [README.md](README.md), then open `Demo.ipynb`
+from the repository root. On the configured Mac, run `source activate_env.sh`
+before starting JupyterLab.
+
+The notebook initially displays the report's recorded results from `results/`.
+Its optional live rerun writes to `demo_results/`. To display the new outputs,
+set the notebook's `results` variable to `Path('demo_results')` and rerun the
+display cells after the analysis finishes. State which results are being shown.
+The report's timing experiment used Linux; a Mac rerun has its own timings.
+
 ## Suggested five-minute sequence
 
 1. **0:00–0:45 · Data and question.** Explain the difference between a source row and a unique collision. Open `results/audit.json` and point to the fatal prevalence.
@@ -23,6 +35,6 @@ Both team members share result interpretation, validation, report integration an
 
 - **Why does a case ID repeat?** The CSV has person and vehicle records. A composite year-and-case key identifies collisions.
 - **Why accuracy and AP tell different stories?** Fatal collisions are rare. Predicting the majority class does well on accuracy while recovering no fatal cases. AP evaluates the ranking of fatal cases across thresholds.
-- **Why scikit-learn?** The approved proposal specifies L2 logistic regression on a small collision-level table, with an interpretable nested feature comparison. Spark handles the raw processing.
+- **Why scikit-learn rather than PyTorch?** The approved proposal specifies L2 logistic regression on a small collision-level table, with an interpretable nested feature comparison. Scikit-learn provides the required estimator and cross-validation tools. A custom PyTorch training loop would add implementation work without serving the planned model comparison. Spark handles the raw processing.
 - **What can the weather percentages establish?** They describe conditional severity among collisions in the release. Travel exposure and causal factors are outside the data.
 - **What exactly did Spark time?** The same uncached read-to-aggregate computation including explicit repartitioning and collection. JVM startup and the warm-up runs are outside the recorded times.

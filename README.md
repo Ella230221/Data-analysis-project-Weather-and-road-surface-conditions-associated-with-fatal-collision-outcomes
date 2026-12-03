@@ -7,7 +7,7 @@ This project studies fatal outcomes among recorded Canadian fatal and non-fatal 
 
 ## Reproduce the analysis
 
-### Configured Mac environment
+### Using the existing local Mac environment
 
 On the configured Mac, Python 3.12 and Temurin Java 17 are installed inside
 `.tools/`, with the project dependencies and JupyterLab in `.venv/`.
@@ -41,11 +41,20 @@ Download the English 2019 CSV from [Transport Canada’s official resource page]
 python analysis.py --input data/2019_dataset_en.csv --out results
 ```
 
-If your CSV has a different local name, pass that path to `--input`. The notebook `Demo.ipynb` displays the recorded artifacts and contains a cell to rerun the full pipeline. To run the notebook interactively, install the demo dependencies with `python -m pip install -r requirements-demo.txt` and launch `jupyter lab` from the repository root.
+If your CSV has a different local name, pass that path to `--input`. To run the notebook interactively, install the demo dependencies with `python -m pip install -r requirements-demo.txt` and launch `jupyter lab` from the repository root.
+
+By default, `Demo.ipynb` displays the report's recorded artifacts from `results/`.
+Its optional final cell reruns the pipeline into `demo_results/`. To inspect that
+fresh run in the notebook, change `results = Path('results')` to
+`results = Path('demo_results')` and rerun the display cells after the pipeline
+finishes. Execution times depend on the machine and runtime environment.
 
 The CSV is read by Spark with string-valued fields. Spark normalizes keys and codes, groups by collision key, checks for conflicting values, filters invalid labels and aggregates fatal outcomes by weather and surface. The same joint summary is checked against an independent pandas calculation for the supplied file. The model uses unique collision records with a fixed, stratified holdout. Timing forces the Spark result to materialize and checks agreement for every run.
 
 ## Result files
+
+The report's recorded tables and figures are kept in `results/`. A complete run
+generates the following artifacts in the directory selected with `--out`.
 
 | File | Contents |
 | --- | --- |
@@ -57,8 +66,23 @@ The CSV is read by Spark with string-valued fields. Spark normalizes keys and co
 | `*.png` | Fatal-share, precision–recall and processing-performance charts |
 | `collisions.csv`, `split_assignments.csv`, `test_predictions.csv` | Generated locally by a full run |
 
-The report accompanies this repository. See [the viva guide](VIVA.md) for the demonstration and team contributions.
+## Repository contents
+
+| File or directory | Purpose |
+| --- | --- |
+| `README.md` | Project overview, setup, data access and reproduction instructions |
+| `VIVA.md` | Demonstration sequence, team contributions and questions to rehearse |
+| `analysis.py`, `Demo.ipynb` | Analysis implementation and interactive demonstration |
+| `requirements.txt`, `requirements-demo.txt` | Analysis and notebook dependencies |
+| `activate_env.sh` | Activation helper for the existing local Mac environment |
+| `.gitignore` | Rules excluding local environments, source data and verification outputs |
+| `results/` | Recorded summary tables, model metrics and figures used in the report |
+
+Both Markdown files are included in the repository. The implementation report
+accompanies the repository as a separate PDF. See [the viva guide](VIVA.md) for
+the demonstration and team contributions. The local `.venv/`, `.tools/`, `data/`,
+`demo_results/` and `verification_results/` directories are excluded from Git.
 
 ## AI assistance
 
-OpenAI ChatGPT (Codex) provided basic support with coding and assisted with report drafting and review.
+OpenAI ChatGPT (Codex) provided basic support with coding and assisted with report drafting and review. AI-assisted outputs were verified through code execution and result checks.
