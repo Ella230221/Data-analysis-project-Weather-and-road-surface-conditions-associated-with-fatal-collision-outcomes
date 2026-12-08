@@ -52,7 +52,7 @@ FIGURE_INPUTS = {"environment": ["environment.csv"],
 
 
 def save_figure(fig, out, name):
-    """Keep a print-quality bitmap and a vector copy of each report figure."""
+    """Save each figure as a 360 dpi PNG and a PDF."""
     provenance = json.dumps({"artifact_sha256": {
         filename: hashlib.sha256((out / filename).read_bytes()).hexdigest()
         for filename in FIGURE_INPUTS[name]
@@ -145,7 +145,7 @@ def plot_environment(summary, out):
 
 
 def plot_precision_recall(predictions, metrics, out):
-    """Show the complete curve and a labelled enlargement of its low-precision region."""
+    """Plot the full precision-recall curves and an enlarged view."""
     y = predictions.fatal
     indexed = metrics.set_index("model")
     assert len(predictions) == int(indexed.loc['M2', 'test_n'])
@@ -176,7 +176,7 @@ def plot_precision_recall(predictions, metrics, out):
 
 
 def plot_timing(timings, out):
-    """Compare medians, keeping value labels clear of the observed min-max bars."""
+    """Plot median runtimes with min-max error bars and value labels."""
     stat = timings.groupby("partitions").seconds.agg(["median", "min", "max"])
     with plt.rc_context(PLOT_STYLE):
         fig, ax = plt.subplots(figsize=(7.6, 3.1), layout="constrained")

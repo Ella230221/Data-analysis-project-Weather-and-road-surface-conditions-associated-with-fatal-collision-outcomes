@@ -49,7 +49,7 @@ def remove(page, rect, graphics=0):
 
 
 def overlay(page, rect, flowables):
-    """Render wrapping paragraphs in a bounded region; refuse overflowing edits."""
+    """Draw paragraphs in a fixed area and raise an error if they do not fit."""
     rect = fitz.Rect(rect)
     buffer = BytesIO()
     layer = canvas.Canvas(buffer, pagesize=(page.rect.width, page.rect.height))
@@ -81,7 +81,7 @@ def figure(page, old_rect, new_rect, name):
 
 
 def validate_recorded_results(results_dir=None):
-    """Refuse to combine the fixed report text with a different run or stale figures."""
+    """Check that the report data and PNGs match the saved results."""
     directory = Path(results_dir) if results_dir is not None else ROOT / "results"
     manifest = json.loads(MANIFEST.read_text())
     errors = []
@@ -124,7 +124,7 @@ def update(source, output):
     if "This report uses commit c89ca66437c6" not in doc[4].get_text():
         raise ValueError("Use the original report as --source, not an already updated copy.")
 
-    # Compact wording preserves the original abstract height while adding the sensitivity finding.
+    # Update the abstract within its original text box.
     region = (45, 157.5, 298, 225)
     remove(doc[0], region)
     overlay(doc[0], region, [para(
@@ -134,7 +134,7 @@ def update(source, output):
         "0.0284 to 0.0300; this small gain did not persist in the known-code sensitivity analysis.",
         "abstract")])
 
-    # Explicit line wrapping keeps the audit values inside the left column.
+    # Wrap long table entries within the left column.
     region = (45, 518, 298, 640)
     remove(doc[0], (44.5, 516.5, 298, 640), graphics=2)
     data = [
@@ -164,14 +164,37 @@ def update(source, output):
         "Fig. 1. Fatal shares and 95% Wilson confidence intervals among recorded injury/fatal "
         "collisions. Labels show n; the dashed line marks the overall share (1.53%). Standard "
         "categories with n &gt;= 100 are shown; all categories remain in environment.csv.", "caption")])
+    region = (45, 472.5, 298, 558)
+    remove(doc[1], region)
+    overlay(doc[1], region, [para(
+        "Debris had a higher observed fatal share (17/473, 3.59%), with a wider interval than dry "
+        "roads. Muddy, oil and flooded surfaces each had fewer than 100 collisions, so their rates "
+        "are too imprecise to rank confidently. The unknown-weather and unknown-surface groups "
+        "had fatal shares of 2.99% and 3.62%. These rates need cautious interpretation because "
+        "the environmental conditions were not known.")])
+    region = (315, 440.5, 568, 538)
+    remove(doc[1], region)
+    overlay(doc[1], region, [para(
+        "M0 assigned the training fatal prevalence. M1 used the four controls; M2 added weather "
+        "and road surface. Both logistic models used one-hot encoding and L2 regularization. "
+        "Five-fold training-only cross-validation selected C from 0.1, 1 and 10 by average precision. "
+        "Out-of-fold training predictions selected each model's F1 threshold. The held-out set "
+        "was used only for final evaluation.")])
     region = (315, 541, 568, 649)
     remove(doc[1], region)
     overlay(doc[1], region, [para(
-        "<b>Model choice.</b> Scikit-learn directly fits the planned L2 logistic model on this "
-        "collision-level table. Both feature sets follow the same training and evaluation "
-        "procedure on the same split. PyTorch is unnecessary here because the analysis needs "
-        "an interpretable tabular logistic comparison, not a custom neural architecture or training loop.")])
+        "<b>Model choice.</b> We used scikit-learn for logistic regression and cross-validation [4]. "
+        "Both models used the same split and evaluation procedure. A custom PyTorch training "
+        "loop was not needed for this comparison.")])
 
+    region = (315, 88.5, 568, 174)
+    remove(doc[2], region)
+    overlay(doc[2], region, [para(
+        "For the partition-count part of RQ3, we compared one and four Spark partitions. Both "
+        "settings processed the same 272,301-row CSV in a local[2] session. Each setting used "
+        "matching input and SQL shuffle partition counts. Adaptive query execution was disabled, "
+        "and no DataFrames were cached. Each run collected the final weather-surface summary "
+        "to complete the computation.")])
     figure(doc[2], (86, 412, 526, 637.8), (45, 389, 567, 637.8), "precision_recall")
     region = (45, 639, 568, 671)
     remove(doc[2], region)
@@ -180,7 +203,7 @@ def update(source, output):
         "0-0.10 enlarged. The shaded band in (a) is enlarged in (b). The dotted line marks test "
         "prevalence; AP is average precision.", "caption")])
 
-    # Expand into the existing whitespace above the runtime discussion, keeping the body in place.
+    # Place the timing figure above the discussion.
     remove(doc[3], (86, 268, 526, 278))
     figure(doc[3], (86, 70, 526, 266.85), (45, 70, 567, 286), "spark_timing")
     region = (45, 289, 568, 311)
@@ -188,16 +211,30 @@ def update(source, output):
         "Fig. 3. Median elapsed time over three measured runs per configuration. Error bars span "
         "the observed minimum and maximum, not a confidence interval. Labels above the error bars "
         "give the median time in seconds.", "caption")])
+    region = (45, 344.5, 298, 418)
+    remove(doc[3], region)
+    overlay(doc[3], region, [para(
+        "Four partitions had the lower median: 4.047 s versus 4.136 s for one partition. The time "
+        "ratio was 0.98, a difference of 0.090 s. Extra partitions can increase parallel work but "
+        "also add shuffle and scheduling costs. With this small file and only three runs per "
+        "setting, the result applies to this local experiment.")])
+    region = (315, 332.5, 568, 431)
+    remove(doc[3], region)
+    overlay(doc[3], region, [para(
+        "We used Spark to create one record per collision, summarized fatal shares, and compared "
+        "the logistic models on a common test set. For RQ1, clear weather and dry roads had higher "
+        "observed fatal shares than snowfall and fresh snow, respectively. These are differences "
+        "in severity among the recorded collisions, not estimates of the chance of a crash per journey.")])
     region = (315, 433, 568, 532)
     remove(doc[3], region)
     overlay(doc[3], region, [para(
-        "For RQ2, M2 increased AP by 0.0015 on this split, but this gain did not persist in the "
-        "known-code sensitivity analysis. Stable predictive improvement is therefore not established. "
-        "At training-selected thresholds, M2 found 70 fatal cases versus 37 for M1, with 1,691 false "
-        "positives versus 909. The Spark experiment answered the local partition comparison; "
-        "input-size, thread-count and cross-framework parts of RQ3 were outside its scope.")])
+        "For RQ2, M2 increased AP by 0.0015 on this split. The small gain was not consistent across "
+        "the main and sensitivity analyses. At the training-selected thresholds, M2 identified "
+        "70 fatal cases versus 37 for M1, with 1,691 false positives versus 909. The Spark experiment "
+        "covered the partition-count part of RQ3; input-size, thread-count and cross-framework "
+        "comparisons were outside its scope.")])
 
-    # Replace the outdated right-column links and prose with a provenance-aware reproduction section.
+    # Update code links and reproduction instructions.
     region = (315, 72, 568, 745)
     remove(doc[4], region)
     original = "c89ca66437c6909836c6be883965e6a3e8fbfe70"
@@ -212,15 +249,15 @@ def update(source, output):
         para("The recorded numerical results originate from " + link(f"{BASE}/commit/{original}", "c89ca66437c6")
              + ". The reproducibility setup and documentation were updated at "
              + link(f"{BASE}/commit/{baseline}", "d38bb9a")
-             + ". Figures were redrawn from recorded artifacts without changing model results or benchmark times."),
+             + ". The figures use the saved result files."),
         para("The " + link(BASE, "GitHub repository") + " contains the analysis code, dependency files, "
-             "dataset access instructions and recorded summary artifacts. Use its updated dependencies, "
+             "dataset access instructions and saved summary files. Use its updated dependencies, "
              "including setuptools for Python 3.12."),
         para("After installing dependencies and placing the official CSV in data/, run from the repository root:"),
         Preformatted("python analysis.py \\\n  --input data/2019_dataset_en.csv \\\n  --out verification_results", STYLES["code"]),
-        para("An independent macOS run reproduced the source audit, all 84 grouped cells and the model "
-             "metrics. The report retains the original Linux benchmark times; Mac timings describe a "
-             "separate runtime environment."),
+        para("A separate run on macOS gave the same collision counts, all 84 grouped cells and the "
+             "model metrics. This report uses the original Linux benchmark times. Mac timings "
+             "come from a different runtime environment."),
         para("Source CSV SHA-256", "caption"),
         Preformatted(digest[:32] + "\n" + digest[32:], STYLES["code"]),
         para("REFERENCES", "heading"),
@@ -235,7 +272,7 @@ def update(source, output):
     ]
     overlay(doc[4], region, content)
 
-    # Add unobtrusive page numbers and retain the article title and author metadata.
+    # Add page numbers and document metadata.
     for i, page in enumerate(doc):
         page.insert_textbox(fitz.Rect(280, 761, 332, 775), str(i+1), fontname="tiro",
                             fontsize=8, align=fitz.TEXT_ALIGN_CENTER)

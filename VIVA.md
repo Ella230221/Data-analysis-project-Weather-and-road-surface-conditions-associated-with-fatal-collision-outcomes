@@ -7,7 +7,7 @@ from the repository root. On the configured Mac, run `source activate_env.sh`
 before starting JupyterLab.
 
 The notebook initially displays the report's recorded results from `results/`
-and includes a short live Spark aggregation with an output equality check.
+and includes a short Spark cell that checks its counts against the saved results.
 Its optional full rerun writes to `verification_results/` when
 `RUN_FULL_PIPELINE` is set to `True`. To display the new outputs,
 set the notebook's `results` variable to `Path('verification_results')` and rerun the
@@ -27,9 +27,9 @@ Spark cell to demonstrate the actual grouping, filtering and aggregation. If
 time permits, rerun the complete pipeline into `verification_results/` and show
 the regenerated outputs. Keep the report's recorded `results/` intact.
 
-## Team contributions and live handoff
+## Team contributions
 
-| Team member | Project contribution | Evidence and suggested demo role |
+| Team member | Project contribution | Evidence and demo role |
 | --- | --- | --- |
 | Xiaoshuang Yang | Data audit, code mappings, descriptive analysis and model pipeline | Audit log, environmental figure, model metrics and sensitivity output. Explain collision definition, descriptive results and model evaluation. |
 | Ruxue Yang | PySpark preparation, performance experiment and timing analysis | Spark aggregation and benchmark functions, grouped output, timing log and figure. Explain Spark validation, partitions and benchmark controls. |
@@ -39,7 +39,7 @@ Both team members share result interpretation, validation, report integration an
 ## Questions to rehearse
 
 - **Why does a case ID repeat?** The CSV has person and vehicle records. A composite year-and-case key identifies collisions.
-- **Why accuracy and AP tell different stories?** Fatal collisions are rare. Predicting the majority class does well on accuracy while recovering no fatal cases. AP evaluates the ranking of fatal cases across thresholds.
-- **Why scikit-learn rather than PyTorch?** The approved proposal specifies L2 logistic regression on a small collision-level table, with an interpretable nested feature comparison. Scikit-learn provides the required estimator and cross-validation tools. A custom PyTorch training loop would add implementation work without serving the planned model comparison. Spark handles the raw processing.
+- **Why do accuracy and AP tell different stories?** Fatal collisions are rare. Predicting every collision as non-fatal gives high accuracy but finds no fatal cases. AP measures how well the model ranks fatal cases across thresholds.
+- **Why scikit-learn rather than PyTorch?** We compare logistic regression models with and without weather and road surface variables. Scikit-learn already provides logistic regression and cross-validation. These models do not need a custom PyTorch training loop. Spark handles the raw data processing.
 - **What can the weather percentages establish?** They describe conditional severity among collisions in the release. Travel exposure and causal factors are outside the data.
-- **What exactly did Spark time?** The same uncached read-to-aggregate computation including explicit repartitioning and collection. JVM startup and the warm-up runs are outside the recorded times.
+- **What exactly did Spark time?** We timed CSV reading, repartitioning, cleaning, grouping and collection. Spark startup and the warm-up runs were excluded. No DataFrames were cached.

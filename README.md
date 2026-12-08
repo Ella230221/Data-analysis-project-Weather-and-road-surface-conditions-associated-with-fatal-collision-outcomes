@@ -3,7 +3,7 @@
 **CSCI 6686 Big Data Analytics · Deliverable 2**  
 Xiaoshuang Yang and Ruxue Yang
 
-This project studies fatal outcomes among recorded Canadian fatal and non-fatal injury collisions. PySpark reduces person and vehicle records to one row per collision, builds weather and surface summaries, and times two local partition settings. Regularized logistic regression compares a control-only specification with the same model plus weather and surface.
+This project studies fatal outcomes among recorded Canadian fatal and non-fatal injury collisions. PySpark combines person and vehicle records into one row per collision, summarizes results by weather and road surface, and measures runtime with two partition settings. We compare two regularized logistic regression models: one with control variables, and one that also includes weather and road surface.
 
 ## Reproduce the analysis
 
@@ -44,22 +44,21 @@ python analysis.py --input data/2019_dataset_en.csv --out verification_results
 
 If your CSV has a different local name, pass that path to `--input`. To run the notebook interactively, install the demo dependencies with `python -m pip install -r requirements-demo.txt` and launch `jupyter lab` from the repository root.
 
-By default, `Demo.ipynb` displays the report's recorded artifacts from `results/`.
-It includes a live Spark aggregation that checks its output against the recorded
+By default, `Demo.ipynb` displays the report's saved results from `results/`.
+It includes a short Spark aggregation that checks its output against the saved
 grouped counts. Its optional final cell reruns the complete pipeline into
 `verification_results/` when `RUN_FULL_PIPELINE` is set to `True`; by default,
 running all cells performs the short Spark demonstration and displays results.
-To inspect a
-fresh run in the notebook, change `results = Path('results')` to
+To inspect a fresh run in the notebook, change `results = Path('results')` to
 `results = Path('verification_results')` and rerun the display cells after the pipeline
 finishes. Execution times depend on the machine and runtime environment.
 
-The CSV is read by Spark with string-valued fields. Spark normalizes keys and codes, groups by collision key, checks for conflicting values, filters invalid labels and aggregates fatal outcomes by weather and surface. The same joint summary is checked against an independent pandas calculation for the supplied file. The model uses unique collision records with a fixed, stratified holdout. Timing forces the Spark result to materialize and checks agreement for every run.
+Spark reads the CSV fields as strings, standardizes keys and codes, groups by collision key, checks for conflicting values, removes records with invalid labels, and summarizes fatal outcomes by weather and road surface. For the supplied file, these grouped counts are checked against a separate pandas calculation. The models use one record per collision and a fixed, stratified train-test split. Each timed run collects the final Spark summary and checks its counts.
 
 ## Result files
 
 The report's recorded tables and figures are kept in `results/`. A complete run
-generates the following artifacts in the directory selected with `--out`.
+generates the following files in the directory selected with `--out`.
 
 | File | Contents |
 | --- | --- |
@@ -81,7 +80,7 @@ generates the following artifacts in the directory selected with `--out`.
 | `analysis.py`, `Demo.ipynb` | Analysis implementation and interactive demonstration |
 | `requirements.txt`, `requirements-demo.txt` | Analysis and notebook dependencies |
 | `requirements-report.txt`, `report/update_report.py` | Optional dependencies and updater for the supplied report PDF |
-| `report/recorded_results.json` | Recorded artifact hashes and required PNG figure provenance for report validation |
+| `report/recorded_results.json` | File hashes used to check the report data and each PNG's inputs |
 | `activate_env.sh` | Activation helper for the existing local Mac environment |
 | `.gitignore` | Rules excluding local environments, source data and verification outputs |
 | `results/` | Recorded summary tables, model metrics and figures used in the report |
@@ -119,13 +118,13 @@ python report/update_report.py --source /path/to/Canadian_Road_Safety_Deliverabl
 ```
 
 The updater preserves its source and writes the revised report to `output/pdf/`.
-Its figures use the versioned PNGs and recorded artifacts in `results/`, including
+Its figures use the PNGs and saved results in `results/`, including
 the original Linux timings. No vector chart PDFs or existing revised report PDF
 are required. Before building, it checks the recorded CSV and audit hashes
 against `report/recorded_results.json`, and verifies the input hashes embedded
 in each PNG figure. A different run or a figure from a different run stops
-the build before the output PDF is changed. The manifest describes the fixed
-report; changing its numerical results also requires updating the report's
+the build before the output PDF is changed. These checks apply to the results
+in the current report; changing them also requires updating the report's
 tables, interpretation and environment description.
 
 The layout updater is specific to the original five-page report. Its original
