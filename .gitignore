@@ -14,3 +14,9 @@ results/split_assignments.csv
 results/test_predictions.csv
 demo_results/
 verification_results/
+
+# Report submitted separately; vector chart exports stay local
+/output/pdf/Canadian_Road_Safety_Deliverable_2_IEEE.pdf
+/results/environment.pdf
+/results/precision_recall.pdf
+/results/spark_timing.pdf

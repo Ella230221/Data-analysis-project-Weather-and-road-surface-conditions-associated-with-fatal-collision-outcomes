@@ -1,0 +1,27 @@
+{
+  "artifact_sha256": {
+    "audit.json": "a2ec609f5ee0c809381f4b06b22bafffa39103e7a92c266c4495351462ea98f4",
+    "coefficients.csv": "b3c3ecc8033d9b63827a529c42d7fcc1c25598fb69fdf85b41a56b53441f86e1",
+    "coefficients_known.csv": "395c3009de86383fe0a0a22f695e9a99ae75cb6b238a1f10bf1e83bd1e4206f2",
+    "environment.csv": "602527500fde26c98114c39b8fa8ff8e8090d997c01c8a16a1306b5bc2802e62",
+    "metrics.csv": "b6892a307508dd3f94e452161c517cbb42fcafaf97e00836734e62dd982b098c",
+    "metrics_known.csv": "221d38ddbb5498348fb241b2e2a7e74864b902b44df9c40a40f6eab9e486a3b8",
+    "timing_runs.csv": "7e1cdb052e6b1ae44012dc442f2e1eebe1564bfd5d53762333d680f3404f59ce",
+    "timing_summary.csv": "569137f739f58b949383fcd62ec42f730b69f3fd25f55eb7301b241d8217fa46",
+    "weather_surface.csv": "6ca78dadb494a3e4077253f4c51698338ea6aecc03dfd42bbe440e4599bc8672"
+  },
+  "description": "Fixed numerical artifacts used by the five-page report, including the original Linux timings.",
+  "figure_inputs": {
+    "environment.png": {
+      "environment.csv": "602527500fde26c98114c39b8fa8ff8e8090d997c01c8a16a1306b5bc2802e62"
+    },
+    "precision_recall.png": {
+      "metrics.csv": "b6892a307508dd3f94e452161c517cbb42fcafaf97e00836734e62dd982b098c"
+    },
+    "spark_timing.png": {
+      "timing_runs.csv": "7e1cdb052e6b1ae44012dc442f2e1eebe1564bfd5d53762333d680f3404f59ce"
+    }
+  },
+  "numerical_revision": "c89ca66437c6",
+  "schema_version": 2
+}

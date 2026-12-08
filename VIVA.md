@@ -6,9 +6,11 @@ Follow the setup instructions in [README.md](README.md), then open `Demo.ipynb`
 from the repository root. On the configured Mac, run `source activate_env.sh`
 before starting JupyterLab.
 
-The notebook initially displays the report's recorded results from `results/`.
-Its optional live rerun writes to `demo_results/`. To display the new outputs,
-set the notebook's `results` variable to `Path('demo_results')` and rerun the
+The notebook initially displays the report's recorded results from `results/`
+and includes a short live Spark aggregation with an output equality check.
+Its optional full rerun writes to `verification_results/` when
+`RUN_FULL_PIPELINE` is set to `True`. To display the new outputs,
+set the notebook's `results` variable to `Path('verification_results')` and rerun the
 display cells after the analysis finishes. State which results are being shown.
 The report's timing experiment used Linux; a Mac rerun has its own timings.
 
@@ -20,7 +22,10 @@ The report's timing experiment used Linux; a Mac rerun has its own timings.
 4. **2:35–3:45 · Model evaluation.** Show the holdout table and precision–recall plot. Explain M0, M1 and M2, the common test set, and why average precision is the primary comparison.
 5. **3:45–5:00 · Timing and conclusion.** Show all measured runs and median/range. Describe which Spark settings changed, what the timer includes and how equality was checked. Close with the answer to each research question.
 
-Have the verified results open in the notebook before presenting. If time permits, rerun `analysis.py` against the local CSV and show the printed summary and regenerated outputs.
+Have the verified results open in the notebook before presenting. Run the short
+Spark cell to demonstrate the actual grouping, filtering and aggregation. If
+time permits, rerun the complete pipeline into `verification_results/` and show
+the regenerated outputs. Keep the report's recorded `results/` intact.
 
 ## Team contributions and live handoff
 

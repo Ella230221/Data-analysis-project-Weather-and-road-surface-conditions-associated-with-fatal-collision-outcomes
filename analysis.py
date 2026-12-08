@@ -43,6 +43,23 @@ LABELS = {
 RANGES = {"C_WTHR": (1, 7), "C_RSUR": (1, 9), "C_HOUR": (0, 23), "C_MNTH": (1, 12),
           "C_RCFG": (1, 12), "C_VEHS": (1, 99)}
 REFERENCES = dict(zip(CONTROL + ENV, ["12–15", "1", "1", "2", "1", "1"]))
+PLOT_STYLE = {"font.size": 9, "axes.titlesize": 10, "axes.labelsize": 9,
+              "xtick.labelsize": 8, "ytick.labelsize": 8, "legend.fontsize": 8,
+              "pdf.fonttype": 42, "ps.fonttype": 42}
+FIGURE_INPUTS = {"environment": ["environment.csv"],
+                 "precision_recall": ["metrics.csv"],
+                 "spark_timing": ["timing_runs.csv"]}
+
+
+def save_figure(fig, out, name):
+    """Keep a print-quality bitmap and a vector copy of each report figure."""
+    provenance = json.dumps({"artifact_sha256": {
+        filename: hashlib.sha256((out / filename).read_bytes()).hexdigest()
+        for filename in FIGURE_INPUTS[name]
+    }}, sort_keys=True)
+    fig.savefig(out / f"{name}.png", dpi=360, metadata={"Description": provenance})
+    fig.savefig(out / f"{name}.pdf", metadata={"Subject": provenance})
+    plt.close(fig)
 
 
 def read_source(spark, path):
@@ -93,20 +110,96 @@ def descriptive(joint, out):
     summary = pd.DataFrame(records, columns=["field", "code", "category", "n", "fatal", "rate",
                                              "lower95", "upper95", "sparse"])
     summary.to_csv(out / "environment.csv", index=False)
-    fig, axes = plt.subplots(1, 2, figsize=(10.4, 4.3), sharex=True, layout="constrained")
-    for ax, (field, title) in zip(axes, zip(ENV, ["Weather", "Road surface"])):
-        plot = summary[(summary.field == field) & ~summary["sparse"] & ~summary.code.isin(SPECIAL)]
-        ax.errorbar(plot.rate, range(len(plot)), xerr=[plot.rate-plot.lower95, plot.upper95-plot.rate],
-                    fmt="o", color="#006c67", capsize=4)
-        ax.set_yticks(range(len(plot)), [f"{row.category}  ({row.n:,})" for row in plot.itertuples()], fontsize=9)
-        ax.invert_yaxis()
-        ax.axvline(joint.fatal.sum()/joint.n.sum(), color="#6e7681", linestyle="--", linewidth=1)
-        ax.set(title=title, xlabel="Fatal share and 95% Wilson interval")
-        ax.xaxis.set_major_formatter(PercentFormatter(1))
-        ax.grid(axis="x", alpha=.2)
-    fig.savefig(out / "environment.png", dpi=180)
-    plt.close(fig)
+    plot_environment(summary, out)
     return summary
+
+
+def plot_environment(summary, out):
+    from matplotlib.lines import Line2D
+    standard = summary[~summary["sparse"] & ~summary.code.isin(SPECIAL)]
+    totals = summary[summary.field == ENV[0]]
+    overall = totals.fatal.sum() / totals.n.sum()
+    short = {"Freezing rain / sleet / hail": "Freezing rain /\nsleet / hail",
+             "Ice / packed snow": "Ice / packed snow"}
+    with plt.rc_context(PLOT_STYLE):
+        fig, axes = plt.subplots(1, 2, figsize=(8.4, 3.45), sharex=True, layout="constrained")
+        for ax, field, title in zip(axes, ENV, ["(a) Weather", "(b) Road surface"]):
+            plot = standard[standard.field == field]
+            ax.errorbar(plot.rate, range(len(plot)),
+                        xerr=[plot.rate-plot.lower95, plot.upper95-plot.rate],
+                        fmt="o", color="#006c67", capsize=3, markersize=4, linewidth=1.2)
+            labels = [f"{short.get(row.category, row.category)} (n={int(row.n):,})"
+                      for row in plot.itertuples()]
+            ax.set_yticks(range(len(plot)), labels)
+            ax.invert_yaxis()
+            ax.axvline(overall, color="#69717b", linestyle="--", linewidth=1)
+            ax.set(title=title, xlabel="Fatal share (95% Wilson CI)",
+                   xlim=(0, float(standard.upper95.max()) * 1.06))
+            ax.xaxis.set_major_formatter(PercentFormatter(1, decimals=1))
+            ax.grid(axis="x", alpha=.18)
+            ax.set_axisbelow(True)
+        fig.legend([Line2D([], [], color="#69717b", linestyle="--")],
+                   [f"Overall fatal share: {overall:.2%}"],
+                   loc="outside upper center", frameon=False)
+        save_figure(fig, out, "environment")
+
+
+def plot_precision_recall(predictions, metrics, out):
+    """Show the complete curve and a labelled enlargement of its low-precision region."""
+    y = predictions.fatal
+    indexed = metrics.set_index("model")
+    assert len(predictions) == int(indexed.loc['M2', 'test_n'])
+    assert int(y.sum()) == int(indexed.loc['M2', 'test_fatal'])
+    curves = {}
+    for name in ["M1", "M2"]:
+        actual = average_precision_score(y, predictions[name])
+        assert np.isclose(actual, indexed.loc[name, "AP"], rtol=0, atol=1e-10), name
+        curves[name] = precision_recall_curve(y, predictions[name])[:2]
+    with plt.rc_context(PLOT_STYLE):
+        fig, axes = plt.subplots(1, 2, figsize=(7.6, 3.6), sharex=True, layout="constrained")
+        for ax, title, limit in zip(axes, ["(a) Full range", "(b) Enlarged: precision 0-0.10"],
+                                    [(0, 1.02), (0, .10)]):
+            for name, color, style in [("M1", "#006c67", "-"), ("M2", "#b64b23", "--")]:
+                precision, recall = curves[name]
+                ax.step(recall, precision, where="post", color=color, linestyle=style,
+                        linewidth=1.2, label=f"{name}: AP {indexed.loc[name, 'AP']:.4f}")
+            ax.axhline(y.mean(), color="#69717b", linestyle=":", linewidth=1.1,
+                       label=f"Test prevalence: {y.mean():.2%}")
+            ax.set(title=title, xlabel="Fatal-class recall", xlim=(0, 1), ylim=limit)
+            ax.grid(alpha=.18)
+            ax.set_axisbelow(True)
+        axes[0].set_ylabel("Fatal-class precision")
+        axes[0].axhspan(0, .10, color="#69717b", alpha=.07)
+        handles, labels = axes[0].get_legend_handles_labels()
+        fig.legend(handles, labels, loc="outside upper center", ncol=3, frameon=False)
+        save_figure(fig, out, "precision_recall")
+
+
+def plot_timing(timings, out):
+    """Compare medians, keeping value labels clear of the observed min-max bars."""
+    stat = timings.groupby("partitions").seconds.agg(["median", "min", "max"])
+    with plt.rc_context(PLOT_STYLE):
+        fig, ax = plt.subplots(figsize=(7.6, 3.1), layout="constrained")
+        positions = np.arange(len(stat))
+        ax.bar(positions, stat["median"], width=.48,
+               color=["#006c67", "#345777"], zorder=2)
+        ax.errorbar(positions, stat["median"],
+                    yerr=[stat["median"]-stat["min"], stat["max"]-stat["median"]],
+                    fmt="none", ecolor="#222222", elinewidth=1.1,
+                    capsize=4, capthick=1.1, zorder=3)
+        for x, (_, row) in enumerate(stat.iterrows()):
+            ax.annotate(f"{row['median']:.3f} s", (x, row["max"]),
+                        xytext=(0, 11), textcoords="offset points",
+                        ha="center", va="bottom", fontsize=10, fontweight="semibold")
+        ax.set_xticks(positions,
+                      [f"{p} partition{'s' if p != 1 else ''} (n={int((timings.partitions == p).sum())})"
+                       for p in stat.index])
+        ax.set(title="Median runtime; error bars show observed min-max",
+               xlabel="Input and SQL shuffle partitions (local[2])", ylabel="Elapsed time (s)",
+               xlim=(-.6, len(stat)-.4), ylim=(0, float(stat["max"].max()) * 1.20))
+        ax.grid(axis="y", alpha=.18)
+        ax.set_axisbelow(True)
+        save_figure(fig, out, "spark_timing")
 
 
 def fit_models(train, test, out, suffix="", class_weight=None):
@@ -154,18 +247,9 @@ def fit_models(train, test, out, suffix="", class_weight=None):
         out / f"coefficients{suffix}.csv", index=False)
     if suffix:
         return
-    test[KEY + ["fatal"]].assign(**scores).to_csv(out / "test_predictions.csv", index=False)
-    fig, ax = plt.subplots(figsize=(7.6, 3.9), layout="constrained")
-    for name, color in [("M1", "#006c67"), ("M2", "#b64b23")]:
-        precision, recall, _ = precision_recall_curve(y_test, scores[name])
-        ap = metrics.set_index("model").loc[name, "AP"]
-        ax.step(recall, precision, where="post", label=f"{name}  AP {ap:.4f}", color=color)
-    ax.axhline(y_test.mean(), color="#6e7681", linestyle="--", label="Test prevalence")
-    ax.set(xlabel="Fatal-class recall", ylabel="Fatal-class precision", xlim=(0, 1), ylim=(0, 1.02))
-    ax.legend(frameon=False)
-    ax.grid(alpha=.2)
-    fig.savefig(out / "precision_recall.png", dpi=180)
-    plt.close(fig)
+    predictions = test[KEY + ["fatal"]].assign(**scores)
+    predictions.to_csv(out / "test_predictions.csv", index=False)
+    plot_precision_recall(predictions, metrics, out)
 
 
 def benchmark(spark, raw, reference, out):
@@ -187,13 +271,7 @@ def benchmark(spark, raw, reference, out):
     timings.to_csv(out / "timing_runs.csv", index=False)
     stat = timings.groupby("partitions").seconds.agg(["median", "min", "max"])
     stat.to_csv(out / "timing_summary.csv")
-    fig, ax = plt.subplots(figsize=(7.6, 3.4), layout="constrained")
-    ax.bar(["1 partition", "4 partitions"], stat["median"], color=["#006c67", "#345777"],
-           yerr=[stat["median"]-stat["min"], stat["max"]-stat["median"]], capsize=5, width=.48)
-    ax.set(ylabel="Elapsed seconds", xlabel="Input repartition and SQL shuffle setting")
-    ax.grid(axis="y", alpha=.2)
-    fig.savefig(out / "spark_timing.png", dpi=180)
-    plt.close(fig)
+    plot_timing(timings, out)
 
 
 def run(path, out):
@@ -246,6 +324,18 @@ def run(path, out):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, default=Path("data/2019_dataset_en.csv"))
-    parser.add_argument("--out", type=Path, default=Path("results"))
+    parser.add_argument("--out", type=Path, default=Path("verification_results"),
+                        help="Output directory (default: verification_results; preserves recorded results)")
+    parser.add_argument("--plots-only", action="store_true",
+                        help="Redraw existing CSV artifacts without training or timing again")
+    parser.add_argument("--predictions", type=Path,
+                        help="Collision-level test_predictions.csv, required with --plots-only")
     args = parser.parse_args()
-    run(args.input, args.out)
+    if args.plots_only:
+        if args.predictions is None:
+            parser.error("--plots-only requires --predictions from a verified full run")
+        plot_environment(pd.read_csv(args.out / "environment.csv", dtype={"code": str}), args.out)
+        plot_precision_recall(pd.read_csv(args.predictions), pd.read_csv(args.out / "metrics.csv"), args.out)
+        plot_timing(pd.read_csv(args.out / "timing_runs.csv"), args.out)
+    else:
+        run(args.input, args.out)
