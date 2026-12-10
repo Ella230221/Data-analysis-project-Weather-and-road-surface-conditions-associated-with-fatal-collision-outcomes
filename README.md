@@ -135,4 +135,4 @@ Fresh analysis results belong in
 
 ## AI assistance
 
-OpenAI ChatGPT (Codex) provided basic support with coding and assisted with report drafting and review. AI-assisted outputs were verified through code execution and result checks.
+We used OpenAI ChatGPT (Codex) as a supporting tool for coding and report revisions. AI-assisted changes were checked by running the code and comparing results.
